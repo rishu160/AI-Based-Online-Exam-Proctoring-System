@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Exam Proctoring System</title>
+  <link rel="stylesheet" href="style.css" />
+  <script defer src="https://unpkg.com/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  
+  <!-- Login Screen -->
+  <div id="loginScreen" class="screen active">
+    <div class="login-container">
+      <div class="logo">🎓</div>
+      <h1>AI Exam Proctoring System</h1>
+      <p class="subtitle">Secure Online Examination Platform</p>
+      
+      <div class="login-form">
+        <input type="text" id="studentName" placeholder="Enter Your Name" required />
+        <input type="text" id="studentId" placeholder="Enter Student ID" required />
+        <input type="text" id="examCode" placeholder="Enter Exam Code" required />
+        <button onclick="proceedToInstructions()" class="btn-primary">Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Instructions Screen -->
+  <div id="instructionsScreen" class="screen">
+    <div class="instructions-container">
+      <h2>📋 Exam Instructions</h2>
+      
+      <div class="instruction-box">
+        <h3>⚠️ Important Rules:</h3>
+        <ul>
+          <li>✅ Keep your face visible to the camera at all times</li>
+          <li>✅ Do not switch tabs or minimize the browser</li>
+          <li>✅ Stay in fullscreen mode throughout the exam</li>
+          <li>✅ No external help or reference materials allowed</li>
+          <li>❌ Right-click and keyboard shortcuts are disabled</li>
+          <li>❌ Multiple violations will result in exam termination</li>
+        </ul>
+      </div>
+
+      <div class="warning-note">
+        <strong>⚠️ Warning System:</strong> You will receive warnings for suspicious activities. 
+        After <span class="highlight">5 warnings</span>, your exam will be automatically submitted.
+      </div>
+
+      <div class="permission-box">
+        <p>📷 Camera access is required to proceed</p>
+        <button onclick="requestPermissions()" class="btn-primary">Grant Camera Access & Start Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exam Screen -->
+  <div id="examScreen" class="screen">
+    <!-- Header -->
+    <div class="exam-header">
+      <div class="header-left">
+        <h3>📝 Online Examination</h3>
+        <span id="studentInfo"></span>
+      </div>
+      <div class="header-right">
+        <div class="timer" id="timer">⏱️ 60:00</div>
+        <div class="warning-counter" id="warningCounter">⚠️ Warnings: 0/5</div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="exam-content">
+      <!-- Left Panel - Questions -->
+      <div class="question-panel">
+        <div class="question-header">
+          <span id="questionNumber">Question 1 of 10</span>
+        </div>
+        
+        <div class="question-content" id="questionContent">
+          <h3>What is the capital of France?</h3>
+          <div class="options">
+            <label><input type="radio" name="q1" value="A" /> A) London</label>
+            <label><input type="radio" name="q1" value="B" /> B) Paris</label>
+            <label><input type="radio" name="q1" value="C" /> C) Berlin</label>
+            <label><input type="radio" name="q1" value="D" /> D) Madrid</label>
+          </div>
+        </div>
+
+        <div class="question-nav">
+          <button onclick="previousQuestion()" class="btn-secondary">← Previous</button>
+          <button onclick="nextQuestion()" class="btn-secondary">Next →</button>
+          <button onclick="submitExam()" class="btn-danger">Submit Exam</button>
+        </div>
+      </div>
+
+      <!-- Right Panel - Monitoring -->
+      <div class="monitoring-panel">
+        
+        <!-- AI Confidence Score -->
+        <div class="confidence-meter">
+          <h4>🤖 AI Trust Score</h4>
+          <div class="confidence-bar-container">
+            <div class="confidence-bar" id="confidenceBar"></div>
+          </div>
+          <div class="confidence-text" id="confidenceText">100% Trustworthy</div>
+        </div>
+        <div class="video-container">
+          <video id="video" autoplay muted></video>
+          <canvas id="canvas"></canvas>
+          <div class="camera-status" id="cameraStatus">📷 Camera Active</div>
+          <div class="face-count" id="faceCount">👤 1 Face</div>
+          <div class="emotion-badge" id="emotionBadge">😐 Neutral</div>
+        </div>
+        
+        <!-- Audio Monitor -->
+        <div class="audio-monitor">
+          <h4>🎤 Audio Monitor</h4>
+          <canvas id="audioCanvas" width="100%" height="60"></canvas>
+          <div class="audio-status" id="audioStatus">🔇 Silent</div>
+        </div>
+
+        <div class="activity-log">
+          <h4>🔍 Activity Monitor</h4>
+          <div id="activityLog" class="log-content">
+            <div class="log-item success">✅ Exam started successfully</div>
+          </div>
+        </div>
+
+        <div class="violation-summary">
+          <h4>📊 Violation Summary</h4>
+          <div class="violation-stats">
+            <div class="stat-item">
+              <span class="stat-label">Face Not Detected:</span>
+              <span class="stat-value" id="faceNotDetected">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Head Movement:</span>
+              <span class="stat-value" id="headMovement">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Tab Switching:</span>
+              <span class="stat-value" id="tabSwitching">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Fullscreen Exit:</span>
+              <span class="stat-value" id="fullscreenExit">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Multiple Faces:</span>
+              <span class="stat-value" id="multipleFaces">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Audio Violations:</span>
+              <span class="stat-value" id="audioViolations">0</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Question Navigation Map -->
+        <div class="question-map">
+          <h4>📍 Question Navigator</h4>
+          <div class="question-grid" id="questionGrid"></div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+
+  <!-- Result Screen -->
+  <div id="resultScreen" class="screen">
+    <div class="result-container">
+      <div class="result-icon" id="resultIcon">✅</div>
+      <h2 id="resultTitle">Exam Submitted Successfully</h2>
+      
+      <div class="result-info">
+        <p><strong>Student Name:</strong> <span id="resultName"></span></p>
+        <p><strong>Student ID:</strong> <span id="resultId"></span></p>
+        <p><strong>Exam Code:</strong> <span id="resultExam"></span></p>
+        <p><strong>Duration:</strong> <span id="resultDuration"></span></p>
+      </div>
+
+      <div class="violation-report">
+        <h3>📋 Proctoring Report</h3>
+        <div class="report-stats">
+          <div class="report-item">
+            <span>Total Warnings:</span>
+            <span id="totalWarnings">0</span>
+          </div>
+          <div class="report-item">
+            <span>Face Detection Issues:</span>
+            <span id="reportFace">0</span>
+          </div>
+          <div class="report-item">
+            <span>Tab Switches:</span>
+            <span id="reportTab">0</span>
+          </div>
+          <div class="report-item">
+            <span>Suspicious Activities:</span>
+            <span id="reportSuspicious">0</span>
+          </div>
+          <div class="report-item">
+            <span>Multiple Faces Detected:</span>
+            <span id="reportMultipleFaces">0</span>
+          </div>
+          <div class="report-item">
+            <span>Audio Violations:</span>
+            <span id="reportAudio">0</span>
+          </div>
+          <div class="report-item">
+            <span>Final Trust Score:</span>
+            <span id="reportTrustScore" style="color: #4caf50;">0%</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Screenshots Captured -->
+      <div class="screenshots-section" id="screenshotsSection" style="display:none;">
+        <h3>📸 Violation Screenshots</h3>
+        <div class="screenshots-grid" id="screenshotsGrid"></div>
+      </div>
+
+      <div class="activity-timeline">
+        <h4>Activity Timeline</h4>
+        <div id="timelineLog"></div>
+      </div>
+
+      <button onclick="location.reload()" class="btn-primary">Exit</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
